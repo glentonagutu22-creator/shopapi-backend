@@ -1,18 +1,39 @@
 const Product = require("../models/Product");
+const cloudinary = require("../config/cloudinary");
 
 // Create a product
 const createProduct = async (req, res) => {
   try {
-    const product = await Product.create(req.body);
+
+    let imageUrl = "";
+
+    if (req.file) {
+
+      const result = await cloudinary.uploader.upload(
+        `data:${req.file.mimetype};base64,${req.file.buffer.toString("base64")}`
+      );
+
+      imageUrl = result.secure_url;
+    }
+
+
+    const product = await Product.create({
+      ...req.body,
+      image: imageUrl,
+    });
+
 
     res.status(201).json(product);
+
+
   } catch (error) {
+
     res.status(500).json({
       message: error.message,
     });
+
   }
 };
-
 
 // Get all products
 const getProducts = async (req, res) => {
