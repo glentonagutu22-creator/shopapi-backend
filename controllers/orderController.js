@@ -43,11 +43,11 @@ for (const item of cart.items) {
     // Clear the cart
     cart.items = [];
     await cart.save();
-
-    res.status(201).json({
-      message: "Order placed successfully",
-      order,
-    });
+res.status(201).json({
+  message: "Order placed successfully",
+  orderId: order._id,
+  totalAmount: order.totalAmount,
+});
 
   } catch (error) {
     res.status(500).json({

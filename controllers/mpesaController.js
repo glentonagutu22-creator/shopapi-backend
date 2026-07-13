@@ -1,4 +1,5 @@
 const axios = require("axios");
+const Order = require("../models/Order");
 
 const getAccessToken = async (req, res) => {
   try {
@@ -31,7 +32,14 @@ const getAccessToken = async (req, res) => {
 
 const stkPush = async (req, res) => {
   try {
-    const { phone, amount } = req.body;
+    const { phone, amount, orderId } = req.body;
+    const order = await Order.findById(orderId);
+
+if (!order) {
+  return res.status(404).json({
+    message: "Order not found",
+  });
+}
 
     // Get Access Token
     const auth = Buffer.from(
@@ -84,7 +92,14 @@ const stkPush = async (req, res) => {
       }
     );
 
-    res.json(response.data);
+   order.checkoutRequestID = response.data.CheckoutRequestID;
+await order.save();
+
+res.json({
+  message: "STK Push sent successfully",
+  checkoutRequestID: response.data.CheckoutRequestID,
+  customerMessage: response.data.CustomerMessage,
+});
   } catch (error) {
     console.error(error.response?.data || error.message);
 
@@ -99,8 +114,30 @@ const mpesaCallback = async (req, res) => {
     console.log("========== M-Pesa Callback ==========");
     console.log(JSON.stringify(req.body, null, 2));
 
-    // Tell Safaricom we received the callback
-    res.status(200).json({
+    const callback =
+      req.body.Body?.stkCallback;
+
+    if (!callback) {
+      return res.status(400).json({
+        message: "Invalid callback",
+      });
+    }
+
+    const order = await Order.findOne({
+      checkoutRequestID: callback.CheckoutRequestID,
+    });
+
+    if (order) {
+      if (callback.ResultCode === 0) {
+        order.paymentStatus = "Paid";
+      } else {
+        order.paymentStatus = "Failed";
+      }
+
+      await order.save();
+    }
+
+    res.json({
       ResultCode: 0,
       ResultDesc: "Callback received successfully",
     });
@@ -108,7 +145,7 @@ const mpesaCallback = async (req, res) => {
     console.error(error);
 
     res.status(500).json({
-      message: "Callback processing failed",
+      message: error.message,
     });
   }
 };

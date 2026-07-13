@@ -33,10 +33,21 @@ const orderSchema = new mongoose.Schema(
       enum: ["Pending", "Paid", "Shipped", "Delivered"],
       default: "Pending",
     },
+    paymentStatus: {
+  type: String,
+  enum: ["Pending", "Paid", "Failed"],
+  default: "Pending",
+},
+
+checkoutRequestID: {
+  type: String,
+  default: "",
+},
   },
   {
     timestamps: true,
   }
+  
 );
 
 module.exports = mongoose.model("Order", orderSchema);
